@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Telegram bridges with newer configuration files now show a restart-needed advisory in status and the dashboard without interrupting running processes or changing availability/SLA. The advisory uses file metadata only and clears after a confirmed newer process start.
+
 ## 0.3.12 (2026-10-22)
 
 - The login hint for a Claude agent quotes the session name, so `tmux attach -t "T - Claude"` works when pasted. A test checks every attach hint.

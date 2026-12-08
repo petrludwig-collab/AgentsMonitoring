@@ -36,6 +36,9 @@ def render(cfg: dict | None = None) -> str:
             extra = ""
             if "http_ok" in d:
                 extra = f"  (proc {'ok' if d['process_up'] else 'down'}, http {'ok' if d['http_ok'] else 'down'})"
+            if d.get("restart_needed") is True:
+                from .bridges import CONFIG_RESTART_HINT
+                extra += "  ("+CONFIG_RESTART_HINT+")"
             lines.append(f"    {dot} {d['name']:<28}{extra}")
     lines += _dashboard_lines(cfg)
     lines.append("")

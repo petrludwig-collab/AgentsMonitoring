@@ -5,7 +5,9 @@ import os
 from pathlib import Path
 import re
 import shlex
+import stat
 import sys
+import time
 
 from . import config, detect
 
@@ -115,6 +117,36 @@ def running_pids(spec):
     return [pid for pid, info in processes() if info['config'] == spec['bridge_config']]
 
 
+CONFIG_RESTART_HINT = 'config changed — restart needed'
+
+
+def config_restart_needed(spec, pids):
+    """Best-effort mtime advisory for a live bridge, never a liveness decision.
+
+    ps etime has one-second resolution; sample the wall clock AFTER querying it
+    and leave one second of extra margin. Missing metadata is unknown (None).
+    Only stat the file: never read its credentials or any configuration contents.
+    """
+    if not spec.get('enabled', True) or not pids:
+        return None
+    try:
+        info = Path(spec['bridge_config']).expanduser().stat()
+    except (OSError, ValueError, TypeError):
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        return None
+    unknown = False
+    for pid in pids:
+        age = detect._proc_age(pid)
+        now = time.time()
+        if age is None or age < 0 or info.st_mtime > now:
+            unknown = True
+            continue
+        if info.st_mtime > now - age + 1:
+            return True
+    return None if unknown else False
+
+
 def candidates():
     found = {}
     for _, info in processes():
@@ -155,10 +187,18 @@ def health(cfg):
     specs = [d for d in cfg.get('daemons', []) if d.get('bridge_config') and d.get('enabled', True)]
     if not specs:
         return None
-    missing = [d['name'] for d in specs if not running_pids(d)]
+    missing, stale = [], []
+    for spec in specs:
+        pids = running_pids(spec)
+        if not pids:
+            missing.append(spec['name'])
+        elif config_restart_needed(spec, pids) is True:
+            stale.append(spec['name'])
     detail = f"{len(specs)-len(missing)}/{len(specs)} bridges running"
     if missing:
         detail += '; down: '+', '.join(missing)
+    if stale:
+        detail += '; '+CONFIG_RESTART_HINT+': '+', '.join(stale)
     return not missing, detail
 
 

@@ -263,8 +263,12 @@ def probe_once(cfg: dict) -> None:
             continue
         if s.get('bridge_config'):
             from . import bridges
-            up = bool(bridges.running_pids(s))
-            db.record(name, up, None, 'bridge running' if up else 'bridge process missing')
+            pids = bridges.running_pids(s)
+            up = bool(pids)
+            detail = 'bridge running' if up else 'bridge process missing'
+            if bridges.config_restart_needed(s, pids) is True:
+                detail += '; '+bridges.CONFIG_RESTART_HINT
+            db.record(name, up, None, detail)
             continue
         proc = _proc_up(s.get("process", ""))
         ok, lat, detail = proc, None, f"proc={'up' if proc else 'down'}"
