@@ -100,6 +100,7 @@ AGENT_TABLES
       <span class="svc-state ml-auto text-sm font-medium text-slate-400">loading…</span>
       <span class="svc-chev text-slate-400 text-xs ml-2 select-none" title="collapse / expand">▾</span>
     </div>
+    <p class="svc-detail mb-3 px-3 text-xs text-slate-600 break-words" hidden></p>
     <div class="svc-body">
     <div class="grid grid-cols-3 gap-3 mb-3">
       <div class="rounded-lg border border-slate-200 bg-white p-3">
@@ -187,6 +188,8 @@ function renderService(root, s){
   q(root,".svc-head").className="svc-head flex items-center gap-2.5 mb-3 rounded-lg border px-3 py-2 cursor-pointer "+st[3];
   q(root,".svc-dot").className="svc-dot h-3 w-3 rounded-full shrink-0 "+st[0];
   const se=q(root,".svc-state"); se.textContent=st[1]; se.className="svc-state ml-auto text-sm font-medium "+st[2];
+  const detail=q(root,".svc-detail");
+  detail.hidden=!s.show_detail; detail.textContent=s.show_detail?(s.detail||""):"";
   q(root,".m-uptime").textContent=fmtDuration(s.uptime_seconds);
   q(root,".m-sla").textContent=s.sla!=null?s.sla.toFixed(2)+" %":"–";
   q(root,".m-sla-sub").textContent="over "+s.sla_window_days+" days ("+(s.sla_samples||0)+" samples)";
@@ -439,6 +442,7 @@ def _service_state(cfg: dict, running_agents: int = 0) -> list[dict]:
             "up": bool(cur and cur["up"]),
             "state": "operational" if (cur and cur["up"]) else ("outage" if cur else "nodata"),
             "detail": cur["detail"] if cur else "no data yet",
+            "show_detail": s.get("kind") == "bridges" or bool(s.get("bridge_config")),
             "last_ts": cur["ts"] if cur else None,
             "latency_ms": round(lat * 1000) if lat is not None else None,
             "avg_latency_ms": (lambda a: round(a * 1000) if a is not None else None)(db.avg_latency(name, win_days * 86400)),

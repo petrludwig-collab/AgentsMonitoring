@@ -77,8 +77,15 @@ and [loginctl](https://www.freedesktop.org/software/systemd/man/latest/loginctl.
 ### Optional bridge registration API
 
 Each Agent2Telegram config gets its own supervised daemon (restarted on failure). All bridges share one
-"Telegram Bridge" availability card, which is green only when every enabled bridge runs and names any that is down. Integrators
-can register without prompts or restarting the dashboard:
+"Telegram Bridge" availability card, which is green only when every enabled bridge runs and names any that is down.
+If an enabled, running bridge's config file is newer than its estimated process start, the card
+and `agentsmon status` show **config changed — restart needed** for that bridge. Only file
+metadata and process age are used; no config contents are read for this check. It is advisory:
+restart the bridge manually when safe, and the hint clears on a later check after restart.
+Availability/SLA and automatic restarts on process failure are unchanged. Unavailable timestamps,
+future mtimes and changes too close to process startup may be inconclusive; absence of the hint
+does not certify that the running process loaded the latest configuration.
+Integrators can register without prompts or restarting the dashboard:
 
 ```bash
 agentsmon add --non-interactive \

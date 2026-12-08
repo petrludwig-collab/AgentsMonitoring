@@ -902,15 +902,20 @@ def daemon_status(daemons: list[dict]) -> list[dict]:
     for d in daemons:
         from . import managed
         pat = d.get("pattern", "")
+        restart_needed = None
         if d.get('bridge_config'):
             from . import bridges
-            proc_up = bool(bridges.running_pids(d))
+            pids = bridges.running_pids(d)
+            proc_up = bool(pids)
+            restart_needed = bridges.config_restart_needed(d, pids)
         elif d.get('manager'):
             proc_up = managed.active(d['manager']) is True
         else:
             process = _run(['pgrep','-u',str(os.getuid()),'-f','--',pat]) if pat else None
             proc_up = bool(process and process.returncode == 0)
         entry = {"name": d.get("name", pat), "pattern": pat, "process_up": proc_up}
+        if d.get('bridge_config'):
+            entry["restart_needed"] = restart_needed
         url = d.get("health_url")
         if url:
             entry["http_ok"] = _http_ok(url)
